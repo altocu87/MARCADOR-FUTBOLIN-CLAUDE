@@ -393,7 +393,7 @@ struct Vis {
   int8_t shown;
 };
 static s3mem::ExternalArray<Opt, 96> opts;
-static Val vals[24];
+static Val vals[32];
 static Vis viss[32];
 static uint8_t optCount = 0, valCount = 0, visCount = 0;
 

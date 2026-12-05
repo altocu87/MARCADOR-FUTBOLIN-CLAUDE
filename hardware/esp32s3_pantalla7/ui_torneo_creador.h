@@ -307,7 +307,8 @@ static void bodyDuration() {
 
 // ---------------------------------------------------------------- Partidos (cómo se gana)
 // Goles y tiempo se encienden o apagan por separado (los dos: lo que llegue antes); siempre queda uno.
-static const uint8_t GOAL_OPTS[4] = {3, 5, 7, 10}, MIN_OPTS[4] = {3, 5, 8, 10};
+// Cuántos goles o minutos, con «−» y «+» (decisión del dueño, 05/12/2026): los mismos límites que la app.
+const uint8_t GOALS_MIN = 1, GOALS_MAX = 20, MINS_MIN = 1, MINS_MAX = 30;
 // 0 y 1: las del tipo de torneo (partidos y final); 2 y 3: las del editor de REGLAS de un torneo empezado.
 static torneos::Rules* rulesTarget(int which) {
   return which == 0 ? &tpl.rules : which == 1 ? &tpl.finalRules : which == 2 ? &edRules : &edFinal;
@@ -327,54 +328,49 @@ static void onWay(lv_event_t* e) {
   changed();
 }
 static bool wayOn(int a) { return (a & 0xFF) == 0 ? goalsOn(a >> 8) : timeOn(a >> 8); }
-static bool isGoals(int a) { return rulesTarget(a >> 8)->goals == (a & 0xFF); }
-static bool isMins(int a) { return rulesTarget(a >> 8)->minutes == (a & 0xFF); }
-static void onGoals(lv_event_t* e) {
-  int a = argOf(e);
-  if (!goalsOn(a >> 8)) return;
-  rulesTarget(a >> 8)->goals = (uint8_t)(a & 0xFF);
+// «−» y «+»: arg = which << 8 | (tiempo ? 2 : 0) | (más ? 1 : 0). Nunca se iluminan; se apagan con su modo.
+static bool neverLit(int) { return false; }
+static bool ruleStepOff(int a) { return (a & 2) ? timeOff(a) : goalsOff(a); }
+static void onRuleStep(lv_event_t* e) {
+  int a = argOf(e), which = a >> 8;
+  bool time = (a & 2) != 0, plus = (a & 1) != 0;
+  if (time ? !timeOn(which) : !goalsOn(which)) return;
+  torneos::Rules* r = rulesTarget(which);
+  uint8_t& v = time ? r->minutes : r->goals;
+  int n = v + (plus ? 1 : -1);
+  if (n < (time ? MINS_MIN : GOALS_MIN) || n > (time ? MINS_MAX : GOALS_MAX)) return;
+  v = (uint8_t)n;
   changed();
 }
-static void onMins(lv_event_t* e) {
-  int a = argOf(e);
-  if (!timeOn(a >> 8)) return;
-  rulesTarget(a >> 8)->minutes = (uint8_t)(a & 0xFF);
-  changed();
+static void fillGoals(char* b, size_t n, int which) { snprintf(b, n, "%u", rulesTarget(which)->goals); }
+static void fillMins(char* b, size_t n, int which) { snprintf(b, n, "%u'", rulesTarget(which)->minutes); }
+// Una fila «−  valor  +» en (x, y), de ancho w y alto h.
+static void ruleStepper(lv_obj_t* parent, int which, bool time, int x, int y, int w, int h) {
+  int bw = h + 16 < w / 3 ? h + 16 : w / 3;
+  lv_obj_t* m = opt(parent, x, y, bw, h, "-", 23, neverLit, (which << 8) | (time ? 2 : 0), onRuleStep, ruleStepOff);
+  lv_obj_t* p = opt(parent, x + w - bw, y, bw, h, "+", 23, neverLit, (which << 8) | (time ? 2 : 0) | 1, onRuleStep, ruleStepOff);
+  for (lv_obj_t* b : {m, p}) lv_obj_set_style_text_font(lv_obj_get_child(b, 0), assets::font(900, 34), 0);
+  int size = h >= 56 ? 34 : 30;  // tamaños que ya están en fuentes.txt
+  val(parent, x + bw, y + (h - size) / 2 - 4, w - 2 * bw, 900, size, time ? fillMins : fillGoals, which, ui::color::TEXT,
+      LV_TEXT_ALIGN_CENTER);
 }
 // Los dos modos con sus cantidades, en una columna de ancho `w` (compacto: dentro de un panel, cantidades solas).
 static lv_obj_t* rulesPicker(lv_obj_t* parent, int which, int x, int y, int w, bool compact, lv_obj_t** timeBtn = nullptr) {
   int h = compact ? 50 : 58, gap = compact ? 6 : 8;
   if (compact) {
-    int bw = 104, sw = (w - bw - 8 - 3 * 6) / 4;
+    int bw = 104;
     opt(parent, x, y, bw, h, "GOLES", 17, wayOn, which << 8, onWay);
-    for (int i = 0; i < 4; i++) {
-      char s[8];
-      snprintf(s, sizeof(s), "%u", GOAL_OPTS[i]);
-      opt(parent, x + bw + 8 + i * (sw + 6), y, sw, h, s, 20, isGoals, (which << 8) | GOAL_OPTS[i], onGoals, goalsOff);
-    }
+    ruleStepper(parent, which, false, x + bw + 8, y, w - bw - 8, h);
     lv_obj_t* tb = opt(parent, x, y + h + gap, bw, h, "TIEMPO", 17, wayOn, (which << 8) | 1, onWay);
-    for (int i = 0; i < 4; i++) {
-      char s[8];
-      snprintf(s, sizeof(s), "%u'", MIN_OPTS[i]);
-      opt(parent, x + bw + 8 + i * (sw + 6), y + h + gap, sw, h, s, 20, isMins, (which << 8) | MIN_OPTS[i], onMins, timeOff);
-    }
+    ruleStepper(parent, which, true, x + bw + 8, y + h + gap, w - bw - 8, h);
     if (timeBtn) *timeBtn = tb;
     return tb;
   }
-  int sw = (w - 3 * 8) / 4;
   h = 52;
   opt(parent, x, y, w, h, "GOLES", 20, wayOn, which << 8, onWay);
-  for (int i = 0; i < 4; i++) {
-    char s[8];
-    snprintf(s, sizeof(s), "A %u", GOAL_OPTS[i]);
-    opt(parent, x + i * (sw + 8), y + h + gap, sw, h, s, 20, isGoals, (which << 8) | GOAL_OPTS[i], onGoals, goalsOff);
-  }
+  ruleStepper(parent, which, false, x, y + h + gap, w, h);
   lv_obj_t* tb = opt(parent, x, y + 2 * (h + gap) + 6, w, h, "TIEMPO", 20, wayOn, (which << 8) | 1, onWay);
-  for (int i = 0; i < 4; i++) {
-    char s[12];
-    snprintf(s, sizeof(s), "%u MIN", MIN_OPTS[i]);
-    opt(parent, x + i * (sw + 8), y + 3 * (h + gap) + 6, sw, h, s, 20, isMins, (which << 8) | MIN_OPTS[i], onMins, timeOff);
-  }
+  ruleStepper(parent, which, true, x, y + 3 * (h + gap) + 6, w, h);
   if (timeBtn) *timeBtn = tb;
   return tb;
 }
