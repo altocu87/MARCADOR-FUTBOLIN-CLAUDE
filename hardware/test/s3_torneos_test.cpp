@@ -74,6 +74,26 @@ static bool tapText(const char* txt) {
   return true;
 }
 
+// Todas las etiquetas visibles con ese texto, en el orden en que se crearon («+» de goles antes que el de tiempo).
+static void allLabels(lv_obj_t* o, const char* txt, std::vector<lv_obj_t*>& out) {
+  if (lv_obj_has_flag(o, LV_OBJ_FLAG_HIDDEN)) return;
+  if (lv_obj_check_type(o, &lv_label_class) && !strcmp(lv_label_get_text(o), txt)) out.push_back(o);
+  for (uint32_t i = 0; i < lv_obj_get_child_count(o); i++) allLabels(lv_obj_get_child(o, i), txt, out);
+}
+// Toca la n-ésima (desde 0) y la repite `times` veces.
+static bool tapNth(const char* txt, size_t n, int times = 1) {
+  std::vector<lv_obj_t*> ls;
+  allLabels(lv_screen_active(), txt, ls);
+  if (n >= ls.size()) { printf("no encuentro «%s» nº %zu\n", txt, n); return false; }
+  lv_obj_t* b = ls[n];
+  while (b && !lv_obj_has_flag(b, LV_OBJ_FLAG_CLICKABLE)) b = lv_obj_get_parent(b);
+  lv_obj_update_layout(lv_screen_active());
+  lv_area_t a;
+  lv_obj_get_coords(b, &a);
+  for (int i = 0; i < times; i++) tap((a.x1 + a.x2) / 2, (a.y1 + a.y2) / 2);
+  return true;
+}
+
 // ---- comprobaciones de cada pantalla
 static int problems = 0;
 static const char* where = "";
@@ -326,7 +346,11 @@ int main() {
   shot("creador-partidos-tiempo");
   assert(tapText("GOLES") && tor::tpl.rules.end == torneos::End::Time);
   assert(tapText("TIEMPO") && tor::tpl.rules.end == torneos::End::Time);  // siempre queda una
-  assert(tapText("8 MIN") && tor::tpl.rules.minutes == 8);
+  assert(tor::tpl.rules.minutes == 2 && tor::tpl.rules.goals == 5);  // de entrada: 5 goles o 2 min por parte
+  assert(tapNth("+", 0) && tor::tpl.rules.goals == 5);                   // goles apagados: su «+» no cambia nada
+  assert(tapNth("+", 1, 6) && tor::tpl.rules.minutes == 8 && shows("8'"));
+  assert(tapNth("-", 1, 7) && tor::tpl.rules.minutes == 1);              // nunca baja de 1
+  assert(tapNth("+", 1, 7) && tor::tpl.rules.minutes == 8);
   assert(tapText("SIGUIENTE") && tor::cstep == tor::S_POINTS);
   shot("creador-puntos");
   assert(tapText("IDA Y VUELTA") && tor::tpl.legs == 2);
@@ -413,7 +437,8 @@ int main() {
   // REGLAS de lo que queda.
   assert(tapText("REGLAS") && tor::view == tor::View::Rules && shows("REGLAS DEL TORNEO") && shows("FINAL"));
   shot("torneo-reglas");
-  assert(tapText("A 7") && tor::edRules.goals == 7);
+  { int g = tor::edRules.goals;  // «+» de goles de los partidos (el primero)
+    assert(tapNth("+", 0, 7 - g) && tor::edRules.goals == 7); }
   assert(tapText("GUARDAR") && tor::view == tor::View::Detail && tor::cur.rules.goals == 7);
   // Repetir el último partido (con confirmación y el partido).
   uint16_t played = tor::cur.nPlayed;

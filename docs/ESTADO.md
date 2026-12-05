@@ -1,5 +1,9 @@
 # Estado del proyecto
 
+## Pantalla 0.31: goles y tiempo de los torneos con «−» y «+» · 05/12/2026
+
+**Publicada en `main` como 0.31 con autorización del dueño («Sí, publícalo»); el mismo cambio, compilado antes de subir el número, probado en su placa (app1; app0 sigue con la 0.30); la 0.31 publicada le llegará al actualizar.** Petición: «la selección de goles o tiempos, en vez de valores predefinidos, pon un + y − y el valor; por defecto, 5 goles y 2 min por parte». En el creador de torneos (paso Partidos), en las reglas de la final y en REGLAS de un torneo empezado, cada cantidad es una fila «−  valor  +» (1–20 goles, 1–30 min, los límites de la app) bajo su botón GOLES / TIEMPO; con el modo apagado, su fila sale en gris y no cambia. Los tipos nuevos de la placa empiezan con 5 goles y 2 min (la app sigue con 5 min de entrada). En la placa: Crear liga → Partidos enseña «− 5 +» y «− 2' +», y dos toques en «+» dejan 7 goles. Pruebas: `npm test` (384), `typecheck`, `test:hardware`.
+
 ## Pantalla 0.30: todo cargado detrás de «Cargando» (10 s) · 07/11/2026
 
 **En `main` como 0.30 e instalada en su placa (app0; app1 sigue con la 0.28), con autorización del dueño.** Petición: «quiero que todo se cargue detrás de la barra» y «ponme 10 s de carga inicial que le dé tiempo bien a todo». La barra va por tiempo (10 s desde que sale) y debajo se carga todo: Inicio, configuración, partido, pausa, letras, fichas y fotos; el tiempo que sobra se usa para comprobar voces (las que falten, después, una por vuelta cuando no suena nada). Si algún día tardara más, la barra se queda en 99 % hasta acabar. Medido en la placa: `ARRANQUE … datos=933 inicio=2325 todo=8546 barra=10973` (todo listo a los 8,5 s; Inicio sale a los 11 s del encendido), 806 voces, memoria interna mínima 27,5 KB, sin cortes de sonido (`hueco_max_ms=0`). Falta que el dueño lo vea en la mesa.

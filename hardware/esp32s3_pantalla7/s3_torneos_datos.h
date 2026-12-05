@@ -1383,6 +1383,7 @@ void newTemplate(Template& out, Format f, const Template* copyOf) {
   out.format = f;
   out.teamSize = f == Format::Pool ? 2 : 1;
   out.pairing = f == Format::Pool ? Pairing::Random : Pairing::Elo;
+  out.rules.minutes = out.finalRules.minutes = 2;  // 5 goles o 2 min por parte de entrada (dueño, 05/12/2026)
 }
 
 // Ediciones de una competición en la SD (no descartadas), de la más nueva a la más antigua: primero dónde está cada

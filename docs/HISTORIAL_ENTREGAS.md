@@ -1,5 +1,11 @@
 # Historial de entregas (sacado del CLAUDE.md el 23/10/2026)
 
+## Goles y tiempo con «−» y «+» · 0.31 · 05/12/2026
+
+- `ui_torneo_creador.h`: `GOAL_OPTS`/`MIN_OPTS` fuera; `ruleStepper()` pinta «−  valor  +» con `opt()` (`neverLit` para que no se iluminen, `ruleStepOff` para el gris) y `val()` (900/34 o 900/30, ya en `fuentes.txt`). `onRuleStep` sube o baja dentro de 1–20 goles y 1–30 min. Sirve para los cuatro destinos de `rulesTarget` (tipo, final, REGLAS y su final). `ui_torneo_base.h`: `vals[32]` (antes 24).
+- `s3_torneos_datos.h` `newTemplate`: `rules.minutes = finalRules.minutes = 2`. El valor de respaldo al leer (5) no cambia.
+- Prueba `s3_torneos_test.cpp`: `tapNth()` y el recorrido con «+»/«−» (tope inferior en 1, «+» apagado sin efecto).
+
 ## Todo detrás de la barra · 0.30 · 07/11/2026
 
 - `setup()`: `BOOT_INICIO` y después `while (warmStep())` con «Cargando…» delante; `loop()` ya no llama a `warmStep` (`startMatch` lo sigue llamando por si acaso). Barra por tiempo: `BOOT_MIN_MS` = 10 000 en la placa y 0 en el PC; `cargando::at(p)` nuevo. Con el tiempo sobrante, `comentarios::checkTick(sndStore,false)`. `ARRANQUE` lleva las marcas `todo` y `barra`. En la placa: todo a los 8,5 s, barra hasta los 11,0 s.
