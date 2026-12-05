@@ -1,7 +1,17 @@
 {
-  "version": "0.30",
+  "version": "0.31",
   "majorOneAuthorized": false,
   "releases": [
+    {
+      "version": "0.31",
+      "date": "2026-12-05",
+      "title": "Goles y tiempo con − y +",
+      "changes": [
+        "Al crear un torneo, los goles y los minutos se eligen con «−» y «+» en vez de unos pocos valores fijos: de 1 a 20 goles y de 1 a 30 minutos.",
+        "Igual en las reglas de la final y en REGLAS de un torneo ya empezado.",
+        "Los torneos nuevos empiezan con 5 goles y 2 minutos por parte. Conserva todo lo de la 0.30."
+      ]
+    },
     {
       "version": "0.30",
       "date": "2026-11-07",
